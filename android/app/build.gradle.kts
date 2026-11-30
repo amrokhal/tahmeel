@@ -26,10 +26,11 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
 
-        ndk {
-            // معماريات ثنائيات youtubedl-android (Python + FFmpeg).
-            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
-        }
+        // ملاحظة: لا نضع ndk.abiFilters هنا — مع تفعيل splits.abi
+        // يمنع Android Gradle Plugin وجود الاثنين معًا
+        // ("Conflicting configuration ... in ndk abiFilters cannot be
+        // present when splits abi filters are set")، وقائمة
+        // المعماريات نفسها معرّفة في splits أدناه.
     }
 
     // APK منفصل لكل معمارية: ثنائيات Python + FFmpeg تضخّم الحجم،
