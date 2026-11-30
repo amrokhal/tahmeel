@@ -99,13 +99,14 @@ jobs:
           path: build/app/outputs/flutter-apk/
           if-no-files-found: error
 
-      - name: Publish APKs to GitHub Release v1.0.0
+      - name: Publish APKs to GitHub Release v1.0.1
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: تحميل v1.0.0
+          tag_name: v1.0.1
+          name: تحميل v1.0.1
           body: |
             تحميل — تطبيق أندرويد لتنزيل الفيديو والصوت والصور من الروابط (تيك توك، فيسبوك، إنستغرام، يوتيوب وغيرها).
             اختر ملف APK المناسب لمعمارية جهازك (معظم الهواتف الحديثة: arm64-v8a).
+            إصلاح v1.0.1: تهيئة محرك yt-dlp بعد فتح التطبيق بدل أثناء الإقلاع، وتعطيل Impeller — كان التطبيق يُغلق فور الضغط عليه على بعض الأجهزة.
           files: build/app/outputs/flutter-apk/*.apk
           fail_on_unmatched_files: true
