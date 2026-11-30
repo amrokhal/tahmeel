@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../db/app_database.dart';
@@ -42,8 +44,14 @@ class _MainShellState extends State<MainShell> {
     super.initState();
     // فحص تحديث yt-dlp عند البدء (المرحلة 7): مرة كل 24 ساعة كحد
     // أقصى، غير حاجب، وتذكير لطيف فقط عند توفر تحديث فعلًا.
+    // تهيئة المحرك (v1.0.1): تُطلَب بعد أول إطار حتى يفتح التطبيق
+    // أولًا، بدل التهيئة أثناء الإقلاع التي كانت تُسقطه على بعض
+    // الأجهزة قبل ظهور الواجهة.
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _maybePromptYtdlpUpdate(),
+      (_) {
+        unawaited(widget.ytdlpService.initialize());
+        _maybePromptYtdlpUpdate();
+      },
     );
   }
 
