@@ -23,7 +23,11 @@ dependencies:
   # الأذونات (إشعارات، وسائط)
   permission_handler: ^12.0.1
   share_plus: ^13.3.1
-  open_file_plus: ^3.4.1+1
+  # فتح الملفات المكتملة بالتطبيق المناسب. open_file_plus متروك
+  # (آخر إصدار 3.4.1+1 من 2024) ويستخدم واجهة التضمين v1
+  # (PluginRegistry.Registrar) التي أزالتها Flutter 3.50، فيفشل
+  # ترجمة الأندرويد؛ البديل open_filex (الفرع المُصان منه).
+  open_filex: ^5.0.0
   connectivity_plus: ^7.3.2
 
 dev_dependencies:
