@@ -84,7 +84,13 @@ jobs:
         run: flutter test
 
       - name: Build release APKs (split per ABI)
-        run: flutter build apk --release
+        # --split-per-abi is REQUIRED, not optional: without it the
+        # Flutter Gradle plugin adds ndk.abiFilters itself, which
+        # conflicts with splits and fails the build ("Conflicting
+        # configuration ... in ndk abiFilters cannot be present
+        # when splits abi filters are set"). With the flag the
+        # plugin configures splits itself and adds no abiFilters.
+        run: flutter build apk --release --split-per-abi
 
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
