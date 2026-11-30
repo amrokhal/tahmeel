@@ -33,16 +33,15 @@ android {
         // المعماريات نفسها معرّفة في splits أدناه.
     }
 
-    // APK منفصل لكل معمارية: ثنائيات Python + FFmpeg تضخّم الحجم،
-    // والتقسيم يقلّل حجم كل APK. يُبنى عبر `flutter build apk --split-per-abi`.
-    splits {
-        abi {
-            isEnable = true
-            reset()
-            include("armeabi-v7a", "arm64-v8a", "x86_64")
-            isUniversalApk = false
-        }
-    }
+    // لا نضع splits.abi هنا إطلاقًا: إضافة Flutter لـ Gradle
+    // (FlutterPlugin.configureAbis) تضيف ndk.abiFilters تلقائيًا
+    // عندما لا يُمرَّر ‎--split-per-abi‎، وأي splits يدوي هنا
+    // يتعارض معها ويفشل البناء ("Conflicting configuration ...
+    // in ndk abiFilters cannot be present when splits abi
+    // filters are set"). التقسيم يتم عبر أمر البناء نفسه:
+    // `flutter build apk --release --split-per-abi` في
+    // .github/workflows/build-apk.yml، فيتولى الإضافة ضبط
+    // splits بنفسه ولا يضيف abiFilters.
 
     buildTypes {
         release {
