@@ -172,8 +172,8 @@ class YtdlpBridge private constructor(
                 request.addOption("--ignore-errors")
                 val response = YoutubeDL.getInstance().execute(
                     request,
-                    { _, _ -> },
                     "getinfo-${System.currentTimeMillis()}",
+                    { _, _, _ -> },
                 )
                 val out = response.out?.trim().orEmpty()
                 if (out.isEmpty()) {
@@ -265,7 +265,8 @@ class YtdlpBridge private constructor(
                 noteDownloadStarted(processId, title)
                 val response = YoutubeDL.getInstance().execute(
                     request,
-                    { progress, eta ->
+                    processId,
+                    { progress, eta, _ ->
                         downloadProgress[processId] = progress
                         noteDownloadProgress(processId, progress)
                         postEvent(
@@ -277,7 +278,6 @@ class YtdlpBridge private constructor(
                             ),
                         )
                     },
-                    processId,
                 )
                 if (pausedIds.remove(processId)) {
                     // إيقاف مؤقت: الجزئي باقٍ عمدًا للاستئناف.
@@ -435,8 +435,11 @@ class YtdlpBridge private constructor(
     private fun handleUpdateYtdlp(result: MethodChannel.Result) {
         executor.execute {
             try {
+                // updateYoutubeDL يعيد enum (DONE / ALREADY_UP_TO_DATE)،
+                // وقناة Dart تتوقع bool — والـ codec لا يسلّم enum أصلًا،
+                // فيجب التحويل هنا: true فقط عند تحديث فعلي.
                 val updated = YoutubeDL.getInstance().updateYoutubeDL(context)
-                result.success(updated)
+                result.success(updated == YoutubeDL.UpdateStatus.DONE)
             } catch (e: Exception) {
                 result.error("UPDATE_FAILED", e.message, null)
             }
