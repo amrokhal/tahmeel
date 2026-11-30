@@ -26,6 +26,8 @@ void main() {
       (MethodCall call) async {
         calls.add(call);
         switch (call.method) {
+          case 'initialize':
+            return null;
           case 'isInitialized':
             return true;
           case 'getInfo':
@@ -60,6 +62,11 @@ void main() {
   test('isInitialized يعيد true من الطبقة الأصلية', () async {
     expect(await service.isInitialized(), isTrue);
     expect(calls.single.method, 'isInitialized');
+  });
+
+  test('initialize يستدعي بدء التهيئة مرة واحدة دون انتظارها', () async {
+    await service.initialize();
+    expect(calls.single.method, 'initialize');
   });
 
   test('getInfo يحلّل JSON القادم من Kotlin إلى MediaInfo', () async {
