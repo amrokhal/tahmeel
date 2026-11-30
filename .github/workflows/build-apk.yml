@@ -1,0 +1,105 @@
+# تحميل — build the release APKs on every push to main.
+#
+# Adapted from the proven DAYN workflow. Binary assets (Arabic fonts,
+# launcher icons, gradle-wrapper.jar) are NOT committed to the repo, so
+# this workflow downloads them first from their official public sources
+# (google/fonts, the Flutter template, gradle/gradle), then runs analyze +
+# tests and builds the release APKs (split per ABI — see
+# android/app/build.gradle.kts).
+
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter 3.50.1
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - name: Restore binary assets (fonts, launcher icons, gradle wrapper)
+        run: |
+          set -euo pipefail
+          mkdir -p assets/fonts
+          mkdir -p android/app/src/main/res/mipmap-hdpi \
+                   android/app/src/main/res/mipmap-mdpi \
+                   android/app/src/main/res/mipmap-xhdpi \
+                   android/app/src/main/res/mipmap-xxhdpi \
+                   android/app/src/main/res/mipmap-xxxhdpi \
+                   android/gradle/wrapper
+          # Arabic font Tajawal (SIL OFL) from google/fonts
+          cd assets/fonts
+          curl -fsSL -O https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-Regular.ttf
+          curl -fsSL -O https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-Medium.ttf
+          curl -fsSL -O https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-Bold.ttf
+          cd ../..
+          # Default Flutter launcher icons from the official template
+          for d in hdpi mdpi xhdpi xxhdpi xxxhdpi; do
+            curl -fsSL -o "android/app/src/main/res/mipmap-$d/ic_launcher.png" \
+              "https://raw.githubusercontent.com/flutter/flutter/stable/packages/flutter_tools/templates/app/android.tmpl/app/src/main/res/mipmap-$d/ic_launcher.png"
+          done
+          # Gradle wrapper jar (bootstrap only; distribution comes from gradle-wrapper.properties)
+          curl -fsSL -o android/gradle/wrapper/gradle-wrapper.jar \
+            https://raw.githubusercontent.com/gradle/gradle/v8.11.1/gradle/wrapper/gradle-wrapper.jar
+          ls -la assets/fonts android/gradle/wrapper
+
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          # Accept licenses. `yes` exits with a broken pipe once sdkmanager
+          # closes stdin, which would fail the step under `pipefail`, so the
+          # license line must never fail the step on its own; a real license
+          # problem still surfaces when the install below runs.
+          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" "platform-tools"
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      - name: Flutter analyze
+        run: flutter analyze
+
+      - name: Flutter test
+        run: flutter test
+
+      - name: Build release APKs (split per ABI)
+        run: flutter build apk --release
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: tahmeel-release-apks
+          path: build/app/outputs/flutter-apk/
+          if-no-files-found: error
+
+      - name: Publish APKs to GitHub Release v1.0.0
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: تحميل v1.0.0
+          body: |
+            تحميل — تطبيق أندرويد لتنزيل الفيديو والصوت والصور من الروابط (تيك توك، فيسبوك، إنستغرام، يوتيوب وغيرها).
+            اختر ملف APK المناسب لمعمارية جهازك (معظم الهواتف الحديثة: arm64-v8a).
+          files: build/app/outputs/flutter-apk/*.apk
+          fail_on_unmatched_files: true
