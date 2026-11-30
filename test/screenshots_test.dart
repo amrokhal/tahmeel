@@ -1,7 +1,10 @@
 // لقطات شاشات للفحص البصري اليدوي — ليست اختبارات تأكيد.
 //
 // تعرض كل شاشة من الشاشات الخمس بحجم هاتف (390×844) وبخط Tajawal
-// الحقيقي، وتحفظ PNG في ~/workspace/media-downloader/screenshots/.
+// الحقيقي، وتحفظ PNG في مجلد مؤقت (أو في المسار الذي يحدده متغير
+// البيئة TAHMEEL_SCREENSHOTS_DIR). لا يجوز تثبيت مسار مطلق لجهاز
+// معين: في GitHub Actions لا يوجد ‎/home/hatch‎ أصلًا، وإنشاءه
+// يفشل بصلاحيات، فيفشل البناء كله.
 //
 // ملاحظة: عمل قاعدة البيانات (sqflite_ffi) يتوقف في منطقة async
 // المزيفة في testWidgets، لذلك كل الإعداد يتم داخل runAsync، وبعد
@@ -24,7 +27,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'test_helpers.dart';
 
-const String _shotsDir = '/home/hatch/workspace/media-downloader/screenshots';
+final String _shotsDir = Platform.environment['TAHMEEL_SCREENSHOTS_DIR'] ??
+    '${Directory.systemTemp.path}/tahmeel-screenshots';
 
 Future<void> _capture(
   WidgetTester tester,
