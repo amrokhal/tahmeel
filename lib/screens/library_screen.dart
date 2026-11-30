@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:open_file_plus/open_file_plus.dart';
+import 'package:open_filex/open_filex.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -301,7 +301,7 @@ class _LibraryScreenState extends State<LibraryScreen>
   Future<void> _openItem(DownloadItem item) async {
     final file = File(item.resolvedFilePath);
     if (await file.exists()) {
-      await OpenFile.open(file.path);
+      await OpenFilex.open(file.path);
     }
   }
 
