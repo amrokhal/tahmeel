@@ -43,6 +43,21 @@ android {
     // .github/workflows/build-apk.yml، فيتولى الإضافة ضبط
     // splits بنفسه ولا يضيف abiFilters.
 
+    // تعبئة المكتبات الأصلية بالطريقة القديمة: مكتبة youtubedl-android
+    // تشحن ملفات ‎.zip.so‎ (أرشيفات مضغوطة متنكرة كمكتبات أصلية:
+    // libffmpeg.zip.so و libpython.zip.so)؛ أداة التعبئة الحديثة
+    // تحاول تجريدها بـ llvm-strip وتفشل لأنها ليست ملفات كائن
+    // صالحة. مع useLegacyPackaging تُخزَّن كما هي دون ضغط وتُستخرج
+    // عند التثبيت، وهذا ما تتوقعه المكتبة (تقرؤها من nativeLibraryDir).
+    // ملاحظة: لا نضع ‎android:extractNativeLibs="true"‎ في
+    // AndroidManifest.xml — أدوات البناء الحديثة ترفضه هناك
+    // وتطلب هذا الإعداد بدلًا منه.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
