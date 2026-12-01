@@ -64,7 +64,12 @@ class YtdlpBridge private constructor(
             MethodChannel(messenger, METHOD_CHANNEL).setMethodCallHandler(bridge)
             EventChannel(messenger, EVENT_CHANNEL).setStreamHandler(bridge)
             instance = bridge
-            bridge.initializeEngine()
+            // لا تُهيَّأ المحرك هنا عمدًا (v1.0.1): التهيئة الثقيلة
+            // (استخراج Python + yt-dlp + FFmpeg) كانت تعمل أثناء إقلاع
+            // المحرك، واشتبه في أنها تُسقط التطبيق على بعض الأجهزة قبل
+            // أول إطار. تُطلَب الآن صراحةً من Dart بعد أول إطار
+            // (انظر `initialize`) فيبدأ التطبيق أولًا ثم تُهيَّأ في
+            // الخلفية.
         }
 
         /** تلغي كل التحميلات الجارية (تستدعيها الخدمة عند إيقافها). */
@@ -81,6 +86,10 @@ class YtdlpBridge private constructor(
 
     @Volatile
     private var initError: String? = null
+
+    /** بدأت التهيئة مرة واحدة على الأقل (حماية من التهيئة المكررة). */
+    @Volatile
+    private var initStarted = false
 
     @Volatile
     private var eventSink: EventChannel.EventSink? = null
@@ -112,8 +121,12 @@ class YtdlpBridge private constructor(
     /**
      * تهيئة المحرك (استخراج ثنائيات Python + yt-dlp + FFmpeg) في خيط خلفي.
      * قد تستغرق ثوانٍ في أول تشغيل؛ Dart تستعلم عبر `isInitialized`.
+     * تُستدعى مرة واحدة فقط (من `initialize`)؛ الاستدعاءات اللاحقة
+     * لا تفعل شيئًا.
      */
     private fun initializeEngine() {
+        if (initStarted) return
+        initStarted = true
         executor.execute {
             try {
                 YoutubeDL.getInstance().init(context)
@@ -129,6 +142,12 @@ class YtdlpBridge private constructor(
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "initialize" -> {
+                // بدء التهيئة (غير حاجبة) بعد أن يفتح التطبيق؛ النتيجة
+                // تُستعلم عبر `isInitialized`.
+                initializeEngine()
+                result.success(null)
+            }
             "isInitialized" -> result.success(initialized)
             "getInfo" -> handleGetInfo(call, result)
             "startDownload" -> handleStartDownload(call, result)

@@ -78,6 +78,11 @@ class FakeYtdlpService extends YtdlpService {
   Future<bool> isInitialized() async => true;
 
   @override
+  Future<void> initialize() async {
+    // وهمي: بلا قناة أصلية؛ التهيئة الحقيقية لا تُستدعى في الاختبارات.
+  }
+
+  @override
   Future<MediaInfo> getInfo(String url) async {
     getInfoCallCount++;
     if (infoJson == null) {
